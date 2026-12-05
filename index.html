@@ -7,12 +7,26 @@
   <meta name="description" content="Una guía gratuita para entender por qué el duelo duele como duele y cuidarte en los días difíciles. 14 páginas, 4 herramientas y un audio guiado. De Benjamín Olave, psicólogo especializado en duelo.">
   <meta property="og:title" content="Lo que nadie te explicó del duelo">
   <meta property="og:description" content="Y lo que sí puedes hacer para acompañarte en los días difíciles. Guía gratuita de Benjamín Olave, psicólogo especializado en duelo.">
-  <meta property="og:image" content="guia-portada.jpg">
+  <meta property="og:image" content="https://guia.benjaolave.com/guia-portada.jpg">
+  <meta property="og:url" content="https://guia.benjaolave.com/">
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=1">
+
+  <!-- Meta Pixel (mismo de benjaolave.com). -->
+  <script>
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+  n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}
+  (window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init','1481440616899371');
+  fbq('track','PageView');
+  </script>
+  <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=1481440616899371&amp;ev=PageView&amp;noscript=1" alt=""></noscript>
 </head>
 <body>
 
@@ -42,13 +56,15 @@
             <li>Audio guiado para practicar día a día</li>
           </ul>
 
-          <form class="lead-form" id="recibir" action="#" method="post" novalidate>
-            <!-- BORRADOR: al publicar, este formulario se conecta a Brevo (lista nueva + doble confirmación). -->
+          <form class="lead-form" id="recibir" action="https://66d7b8c5.sibforms.com/serve/MUIFAKHnxLtffPuYpt7gP_WDGIZ80947K0WX0Ch1pj-PC_BciuzDoktLz_RwlhacODVHoz-EWQkceJd8zH1YwKFj7tKuvnqNV3mWGM_K5XEdhcrSDB2riP7cWWjtJcBKcBHirMq4XO19y_2QCm4QhToXs-0bxyHOyvtBqiFz6c20nxMoUHpyauEHaaEzrj915tSyqFKsiOSQKDPTlA==" method="post" novalidate>
+            <!-- Formulario de Brevo "Guía duelo · guia.benjaolave.com": lista Guía duelo, doble confirmación. -->
             <label for="nombre">Tu nombre</label>
-            <input id="nombre" name="FIRSTNAME" type="text" autocomplete="given-name" placeholder="¿Cómo te llamas?" required>
+            <input id="nombre" name="NOMBRE" type="text" autocomplete="given-name" placeholder="¿Cómo te llamas?" required>
             <label for="email">Tu correo</label>
             <input id="email" name="EMAIL" type="email" autocomplete="email" placeholder="tucorreo@ejemplo.com" required>
             <input type="text" name="email_address_check" value="" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <input type="hidden" name="locale" value="es">
+            <input type="hidden" name="html_type" value="simple">
             <button class="button" type="submit">Enviarme la guía gratis <span aria-hidden="true">→</span></button>
             <p class="form-note">Te llega a tu correo en unos minutos. De vez en cuando también te escribiré sobre duelo; puedes darte de baja cuando quieras. Tus datos no se comparten con nadie.</p>
             <p class="form-error" role="alert" hidden>Revisa tu nombre y tu correo, por favor.</p>
@@ -167,17 +183,42 @@
   </footer>
 
   <script>
-    // BORRADOR: simula el envío para ver el mensaje de gracias. Al publicar se reemplaza por el envío real a Brevo.
+    // Envía nombre y correo a Brevo sin salir de la página. Brevo manda el correo de confirmación;
+    // al confirmar, la persona llega a /gracias/ y recibe la guía por correo.
     const form = document.getElementById('recibir');
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const ok = form.nombre.value.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.value.trim());
-      form.querySelector('.form-error').hidden = !!ok;
-      if (!ok) return;
+    const errorBox = form.querySelector('.form-error');
+    const button = form.querySelector('button[type="submit"]');
+    const buttonText = button.innerHTML;
+
+    function showThanks() {
       form.hidden = true;
       const thanks = document.querySelector('.form-thanks');
       thanks.hidden = false;
       thanks.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (window.fbq) { fbq('track', 'Lead', { content_name: 'Guía duelo' }); }
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ok = form.nombre.value.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.value.trim());
+      errorBox.textContent = 'Revisa tu nombre y tu correo, por favor.';
+      errorBox.hidden = !!ok;
+      if (!ok) return;
+
+      button.disabled = true;
+      button.textContent = 'Enviando…';
+      const data = new FormData(form);
+      try {
+        const res = await fetch(form.action + '?isAjax=1', { method: 'POST', body: data });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.success !== false) { showThanks(); return; }
+        throw new Error('brevo');
+      } catch (err) {
+        errorBox.textContent = 'No se pudo enviar. Revisa tu correo y tu conexión, e inténtalo de nuevo.';
+        errorBox.hidden = false;
+        button.disabled = false;
+        button.innerHTML = buttonText;
+      }
     });
   </script>
 </body>
